@@ -203,7 +203,38 @@
   }
 
   // ───── 화면: 가계 (회계사) ─────
-  var FIN_TABS = ["요약", "월별", "지출 구조", "장기 계획", "권고"];
+  var FIN_TABS = ["요약", "이달 리포트", "월별", "지출 구조", "장기 계획", "권고"];
+
+  // 회계사 에이전트의 '이달 리포트' 시트(블록: h 제목, p 문단, table 표). 2026-11-28 추가.
+  // p: '· '로 시작하면 목록, '※'면 주석, '기준일'이 든 첫 문단은 부제, 나머지는 섹션 제목.
+  // 머리글에 '최저 잔액'이 든 표는 잔액(만 원) 격자라 100(=비상금 100만) 아래를 빨갛게 칠한다.
+  function monthReportHtml(B) {
+    if (!B || !B.length) return '<p class="note">이달 리포트가 아직 없습니다.</p>';
+    var o = "", list = [];
+    function flush() { if (list.length) { o += '<div class="card"><ul class="plain">' + list.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div>"; list = []; } }
+    B.forEach(function (b, i) {
+      if (b.t === "h") { flush(); o += '<h2 style="margin-top:4px">' + esc(b.x) + "</h2>"; return; }
+      if (b.t === "p") {
+        var x = String(b.x);
+        if (x.indexOf("· ") === 0) { list.push(x.slice(2)); return; }
+        flush();
+        if (x.indexOf("※") === 0) o += '<p class="note">' + esc(x) + "</p>";
+        else if (i === 1 && /기준일/.test(x)) o += '<p class="sub">' + esc(x) + "</p>";
+        else o += "<h2>" + esc(x) + "</h2>";
+        return;
+      }
+      flush();
+      var head = b.head.map(function (h) { return h == null ? "" : h; }), opt = {};
+      if (/최저 잔액/.test(head[0] || "")) {
+        opt.fmt = {};
+        for (var k = 1; k < head.length; k++) opt.fmt[k] = function (v) { return typeof v === "number" ? '<span class="' + (v < 100 ? "neg" : "") + '">' + num(v) + "</span>" : esc(v == null ? "" : v); };
+      }
+      if (/지금 계획/.test(JSON.stringify(b.rows))) opt.rowClass = function (r) { return /지금 계획/.test(r[0]) ? "today" : ""; };
+      o += '<div style="margin:10px 0">' + table(head, b.rows, opt) + "</div>";
+    });
+    flush();
+    return o;
+  }
   function pageFin(sub) {
     sub = FIN_TABS.indexOf(sub) >= 0 ? sub : "요약";
     var o = '<span class="who fin">회계사 에이전트</span><h1>' + esc(F.title) + '</h1><p class="sub">' + esc(F.meta) + " · " + esc(F.reportFile) + "</p>";
@@ -253,6 +284,8 @@
       }));
       o += '<h2>달마다</h2><details class="more-table"><summary>달별 표 펼치기 (' + F.plan.length + "개월)</summary>" + table(H, F.plan, { skip: [1, 2] }) + "</details>";
       o += '<ul class="plain note">' + F.planNotes.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>";
+    } else if (sub === "이달 리포트") {
+      o += monthReportHtml(F.monthReport);
     } else if (sub === "권고") {
       o += '<div class="adv">' + F.advice.map(function (a, i) {
         return "<details" + (i < 2 ? " open" : "") + '><summary><span class="no">' + esc(a.no) + "</span><b>" + esc(a.title) + '</b><span class="ef">' + esc(a.effect || "") + '</span></summary><div class="body">' + esc(a.body) + "</div></details>";
