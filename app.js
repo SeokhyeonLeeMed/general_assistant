@@ -245,7 +245,7 @@
       o += '<div class="grid g4" style="margin-top:12px">' + keyRows.map(function (k) {
         var v = assumeVal(k); return v == null ? "" : '<div class="card kpi"><span>' + k + "</span><b>" + (k.indexOf("횟수") >= 0 ? v + "번" : won(v)) + "</b></div>";
       }).join("") + "</div>";
-      o += "<h2>대출을 어떻게 쓸지</h2>" + table(F.pathsHead, F.paths, { rowClass: function (r) { return /300만/.test(r[0]) && /한 번/.test(r[1]) ? "today" : ""; } }) +
+      o += "<h2>부모님 지원을 언제 시작할지</h2>" + table(F.pathsHead, F.paths, { rowClass: function (r) { return /권고/.test(r[0]) && /한 번/.test(r[1]) ? "today" : ""; } }) +
         '<p class="note">파란 줄이 권고안입니다. ' + esc(F.pathsNote || "") + "</p>";
       o += "<h2>가정</h2>" + table(["항목", "값", "설명"], F.assume.filter(function (a) { return keyRows.indexOf(a[0]) < 0; }).map(function (a) {
         var v = a[1]; if (typeof v === "number" && v > 0 && v < 1) v = (Math.round(v * 1000) / 10) + "%"; else if (typeof v === "string" && /^\d{4}-\d\d-01$/.test(v)) v = v.slice(0, 7);
